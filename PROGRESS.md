@@ -256,6 +256,7 @@ uv run crossroads run "What if ..." --provider claude-cli
 - 2026-12-27: Removed `lives.html`, the page of `run` from Regret Engine; the life map is now the only page. Shared drawing code is in `drawing.py`, and `report.py` is now `run_report.py`.
 - 2026-12-27: Removed six old Regret Engine runs from `experiments/`. The original project keeps them.
 - 2026-12-27: Added `demo/`, the result pages of the invented loan story, solved again for the current life map.
+- 2026-12-27: Added a second demo, the invented coffee shop with its books (`demo/cafe`).
 - 2026-12-27: Pushed `main` to the public repository.
 - 2026-12-27: Prepared for pushing: untracked the saved runs, rewrote the README for someone who clones. Models unchanged.
 - 2026-12-27: Usability review as a reader without statistics, then rebuilt the life map around the costliest mistake: answer first, real life, entry marked apart, played backwards.
