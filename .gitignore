@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.claude/
+*.log
+bridge/
+# Life stories are private
+stories/
+.env
+.env.*
+# Saved runs hold what you said about yourself and text copied from other people's web pages
+experiments/*
+!experiments/README.md

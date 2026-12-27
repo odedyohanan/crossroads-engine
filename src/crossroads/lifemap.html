@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life map</title>
+<style>
+:root{--bg:#fff;--ink:#191919;--muted:#666;--grid:#e3e3e0;--panel:#f6f6f3;--danger:231,102,36;--deep:150,46,8;--focus:#257de0;--you:#1b62c4;--free:#0b7d55}
+@media(prefers-color-scheme:dark){:root{--bg:#191919;--ink:#f1f1ee;--muted:#a9a9a4;--grid:#383836;--panel:#242422;--danger:190,82,28;--deep:255,150,90;--you:#7db6ff;--free:#52cf9a}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1180px;padding:26px 20px 60px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:30px;line-height:1.2;margin:0 0 12px;max-width:26em;text-wrap:balance}h2{font-size:17px;margin:26px 0 6px}
+p{margin:0 0 12px;max-width:78ch}.muted{color:var(--muted);font-size:13px}
+.asked{color:var(--muted);margin-bottom:4px}.warn{margin-bottom:12px;border:1px solid rgb(var(--danger));border-radius:7px;padding:10px 14px}.warn ul{margin:6px 0 0;padding-left:20px}
+#answer p{font-size:16px;max-width:100ch;margin-bottom:8px}#answer .muted{font-size:13px}#play{background:var(--you);border-color:var(--you);color:var(--bg);font-weight:600;font-size:15px}
+.say{min-height:3em;margin:10px 0 0;font-size:16px}.num{display:inline-block;min-width:21px;height:21px;border-radius:11px;background:var(--ink);color:var(--bg);font-size:12px;line-height:21px;text-align:center;margin-right:7px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:22px;align-items:start;margin-top:12px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.side p{margin:4px 0 6px}canvas{height:360px}}
+.forks{display:grid;gap:10px;margin:14px 0}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;font-weight:600;font-size:14px;margin-bottom:4px}
+.set{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:14px;line-height:1.35;text-align:left;padding:7px 12px;min-height:36px;border:1px solid var(--grid);border-radius:7px;background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:focus-visible,summary:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sky{position:relative}canvas{display:block;width:100%;height:430px;touch-action:pan-y}
+#tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--grid);border-radius:7px;padding:6px 10px;font-size:13px;max-width:230px;box-shadow:0 2px 10px #0002}
+.big{font-size:54px;line-height:1;font-weight:650;font-variant-numeric:tabular-nums}
+.side p{margin:6px 0 14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:8px;align-items:center}
+.ramp{display:inline-block;width:90px;height:10px;border-radius:3px;margin:0 6px;vertical-align:middle;border:1px solid var(--grid)}
+.ln{display:inline-block;width:24px;vertical-align:middle;margin-right:6px;border-top:2px solid var(--ink)}
+.bars{display:grid;gap:9px;max-width:820px}.bar{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:2px 12px;align-items:center;font-size:14px}
+.track{grid-column:1;height:12px;background:var(--panel);border-radius:4px;position:relative}.fill{height:12px;border-radius:4px;background:rgb(var(--danger));transition:width .35s}
+.was{position:absolute;top:-3px;width:2px;height:18px;background:var(--ink)}.bar b{grid-column:2;grid-row:2;font-variant-numeric:tabular-nums}.bar span{grid-column:1/3}
+.asks{display:grid;gap:14px;max-width:880px}.star{font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:9px;padding:0 7px;margin-left:6px;white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{text-align:right;padding:4px 14px 4px 0;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}details{margin:18px 0}summary{cursor:pointer;font-weight:600}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<p class="asked" id="asked"></p>
+<h1 id="title"></h1>
+<div id="warn"></div>
+<div id="answer"></div>
+<div class="set" id="failures"></div>
+<div class="set" style="margin-top:16px"><button id="play"></button><button id="yours">Show your life</button><button id="fly">Show 60 lives that start over</button></div>
+<p class="say" id="say" aria-live="polite"></p>
+<div class="top">
+  <div>
+    <div class="sky"><canvas id="sky" tabindex="0" role="img"></canvas><div id="tip" hidden></div></div>
+    <div class="key" id="key"></div>
+  </div>
+  <div class="side" aria-live="polite">
+    <div class="big" id="big"></div><p id="bigtext"></p>
+    <p class="muted" id="same"></p>
+  </div>
+</div>
+<h2>What if you had chosen differently?</h2>
+<div class="forks" id="forks"></div>
+<div class="set" id="lens"></div>
+<h2>How sure is that?</h2>
+<p class="muted" id="blamenote"></p>
+<p id="unsure"></p>
+<div class="bars" id="bars" aria-live="polite"></div>
+<h2>What do you know that the model does not?</h2>
+<p>Each answer throws away the lives that do not fit it, and everything above is weighed again. Nothing leaves this page. <span id="weak"></span>
+<span id="left" aria-live="polite"></span></p>
+<div class="asks" id="asks"></div>
+<details id="morebox"><summary>More unknowns</summary><div class="asks" id="more" style="margin-top:12px"></div></details>
+<details><summary>The map as a table</summary><div class="scroll"><table id="table"></table></div></details>
+<p class="muted">This is a model of a life, not the life. The dangerous zone is worked out backwards from the failure by
+dynamic programming, the discrete form of Hamilton-Jacobi reachability. It counts only what the model contains.</p>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id), LEAST = 12;
+const el = (tag, text, attrs = {}) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const of100 = v => v > 0 && v < .005 ? "fewer than 1" : v < 1 && v > .995 ? "more than 99" : String(Math.round(100 * v)), cap = t => t.charAt(0).toUpperCase() + t.slice(1), quote = t => "“" + cap(t).replace(/\.$/, "") + "”";
+const pct = v => v > 0 && v < .005 ? "<1%" : Math.round(100 * v) + "%";
+const nice = v => Math.abs(v) >= 1e4 ? (v / 1000).toLocaleString("en", {maximumSignificantDigits: 3}) + "k" : v.toLocaleString("en", {maximumSignificantDigits: 3});
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const when = t => ["early", "mid", "late"][Math.floor((t % 1) * 3)] + " " + Math.floor(t);
+let F = D.failures[0], lens, V, route, said, now, low, high, scene = "real", mistake, entry, better;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function pick(f) { F = f; said = {}; scene = "real"; show(F.views.own ? "own" : "all"); }
+function show(name) {
+  lens = name; V = F.views[name];
+  for (const k of ["risk", "near", "lives", "ends"]) if (typeof V[k] === "string") V[k] = bytes(V[k]);
+  // Show the heights that lives reach, not the whole range the solver covers
+  const reached = Uint8Array.from(V.lives).sort(), at = q => reached[Math.floor(q * (reached.length - 1))] / 255 * (V.levels - 1);
+  const lived = V.path.flatMap(two => two.flatMap(x => x.slice(0, over() + 1))).map(level).sort((a, b) => a - b);
+  low = Math.max(0, Math.min(at(.01), lived[Math.floor(.02 * lived.length)]) - 2); high = Math.min(V.levels - 1, Math.max(at(.99) + 2, lived[Math.floor(.98 * lived.length)] + 2, low + 6));
+  route = V.routes[0]; build(); update();
+}
+function group(box, title, entries, chosen, act, star, number) {
+  const f = el("fieldset"), set = el("div", undefined, {class: "set"}), l = el("legend", title);
+  if (number) l.prepend(el("span", number, {class: "num"}));
+  if (star) l.append(el("span", star, {class: "star"}));
+  entries.forEach(([value, text]) => { const b = el("button", text, {"aria-pressed": value === chosen}); b.onclick = () => act(value); set.append(b); });
+  f.append(l, set); box.append(f);
+}
+function build() {
+  $("failures").replaceChildren(); $("lens").replaceChildren(); $("forks").replaceChildren();
+  if (D.failures.length > 1) group($("failures"), "Which failure", D.failures.map(f => [f, f.title]), F, pick);
+  if (F.views.own) group($("lens"), "Which other choices count", [["own", "Only those in your story"], ["all", "Also those the program thought of"]], lens, show);
+  F.decisions.forEach((d, i) => {
+    const open = d.options.filter(o => V.routes.some(r => r[i] === o.id));
+    if (open.length > 1) group($("forks"), cap(when(d.time)), open.map(o => [o.id, cap(o.text) + (o.taken ? " (what you did)" : "")]), route[i], v => {
+      scene = "lives";
+      const next = route.map((x, j) => j === i ? v : x), same = r => r.every((x, j) => x === next[j]);
+      route = V.routes.find(same) || V.routes.find(r => r[i] === v && r.every((x, j) => j === i || x === V.routes[0][j])); build(); update(); }, "", i + 1);
+  });
+  $("asks").replaceChildren(); $("more").replaceChildren();
+  // Not what research can answer. First what surely moves the verdict, then facts about the person, by how much they seem to.
+  const strong = V.matters.map(m => m.parameter).filter(n => D.unknowns[n].ask), order = [...strong, ...V.names.filter(n => D.unknowns[n].ask && !strong.includes(n)).sort((a, b) => D.unknowns[b].own - D.unknowns[a].own || sway(b) - sway(a))];
+  $("weak").textContent = strong.length ? "" : "No single answer clearly changes the answer here; several together may.";
+  order.forEach((n, k) => {
+    const j = V.names.indexOf(n), u = D.unknowns[n], x = V.known.map(r => r[j]), [a, b] = [1 / 3, 2 / 3].map(q => quantile(x, V.weight, q));
+    group($(k < Math.max(4, Math.min(strong.length, 6)) ? "asks" : "more"), cap(u.text) + (u.unit && !share(u.unit) ? ` (${u.unit})` : ""),
+      [[undefined, "I don't know"], [0, "Low: up to " + told(a, u)], [1, "In between"], [2, "High: over " + told(b, u)]], said[n],
+      v => { if (v === undefined) delete said[n]; else said[n] = v; build(); update(); }, strong.includes(n) ? "changes the answer most" : "");
+  });
+  $("morebox").hidden = !$("more").children.length;
+}
+// "share of income" reads better as "12% of income"
+const share = unit => /^(share|fraction|probability)\b/.test(unit);
+const told = (v, u) => share(u.unit) ? Math.round(100 * v) + "%" + (/^(share|fraction) (of|per) /.test(u.unit) ? u.unit.replace(/^\w+/, "") : "") : v.toLocaleString("en", {maximumSignificantDigits: 2, useGrouping: Math.abs(v) >= 1e4});
+function sway(n) {
+  const j = V.names.indexOf(n), x = V.known.map(r => r[j]), half = quantile(x, V.weight, .5), part = up => V.weight.map((w, i) => (x[i] > half) === up ? w : 0), [high, low] = [part(true), part(false)];
+  return Math.max(...V.blame[0].map((_, k) => Math.abs(mean(high, i => V.blame[i][k]) - mean(low, i => V.blame[i][k])) || 0));
+}
+function quantile(x, w, q) {
+  const o = x.map((_, i) => i).sort((i, j) => x[i] - x[j]), all = w.reduce((a, b) => a + b); let sum = 0;
+  for (const i of o) { sum += w[i]; if (sum >= q * all) return x[i]; } return x[o.at(-1)];
+}
+function weights() {
+  const cut = Object.keys(said).map(n => { const j = V.names.indexOf(n), x = V.known.map(r => r[j]); return [j, quantile(x, V.weight, 1 / 3), quantile(x, V.weight, 2 / 3), said[n]]; });
+  return V.weight.map((w, i) => cut.every(([j, a, b, s]) => { const x = V.known[i][j]; return s === 0 ? x <= a : s === 1 ? x > a && x <= b : x > b; }) ? w : 0);
+}
+const mean = (w, f) => { let s = 0, t = 0; w.forEach((x, i) => { if (x) { s += x * f(i); t += x; } }); return t ? s / t : NaN; };
+let W, few, field, edge, flock, r;
+// The zone around the lives that are drawn: those that start over, or the real one, which had luck that few lives share.
+// After the better choice it is the zone around the branched lives.
+function survey() {
+  const T = D.times.length, Y = V.levels, R = V.routes.length, size = T * Y, away = scene === "lives"; let total = 0; field = new Float32Array(size);
+  W.forEach((w, i) => { if (!w) return; total += w; const at = away ? (i * R + r) * size : i * size, from = away ? V.risk : V.near; for (let k = 0; k < size; k++) field[k] += w * from[at + k]; });
+  for (let k = 0; k < size; k++) field[k] /= 255 * total || 1;
+  if (scene === "branch") { const past = bytes(V.beyond[mistake.i][better.id]); for (let k = Y; k < past.length; k++) field[mistake.k * Y + k] = past[k] / 255; }
+  // The danger may lie below, as with money, or above, as with damage
+  edge = D.times.map((_, t) => { for (let y = Y - 1; y > 0; y--) { const a = field[t * Y + y], b = field[t * Y + y - 1]; if ((a < .5) !== (b < .5)) return y - (.5 - a) / (b - a); } return null; });
+}
+function update() {
+  if (scene === "branch") scene = "real";
+  W = weights(); const n = W.filter(x => x).length; few = n < LEAST;
+  $("left").textContent = ` ${n} of ${W.length} versions of your life are left.` + (few ? " That is too few for an answer: take one back." : "");
+  const T = D.times.length, Y = V.levels, R = V.routes.length; r = V.routes.indexOf(route); const base = V.weight;
+  survey();
+  judge();
+  // The same 60 lives for the same answers, chosen in proportion to the weights
+  flock = []; const L = V.flying, sum = W.reduce((a, b) => a + b, 0); let c = 0;
+  if (sum) for (let i = 0, k = 0; k < 60 && i < W.length; i++) { c += W[i] / sum; let j = 0; while (k < 60 && (k + .5) / 60 < c) { flock.push(((i * R + r) * L + j++ % L)); k++; } }
+  const here = mean(W, i => V.share[i][r]), real = mean(W, i => V.share[i][0]);
+  if (scene === "lives") {
+    $("big").textContent = few ? "?" : Math.round(100 * here);
+    $("bigtext").textContent = few ? "Too few versions of your life are left." : `of 100 lives that start over ${r ? "and choose this way" : "and choose as you did"} end in the failure.`;
+    const diff = Math.round(100 * here) - Math.round(100 * real);
+    $("same").textContent = few ? "" : r === 0 ? "They share your unknowns, but not your luck." : `With your real choices: ${Math.round(100 * real)}. ` + (diff ? `That is ${Math.abs(diff)} ${diff < 0 ? "fewer" : "more"} here.` : "No difference.");
+  } else side();
+  const bars = $("bars"); bars.replaceChildren(); $("blamenote").textContent = "Much about your life is unknown to the program, so it tried many versions that fit your story. This is the share in which each choice was the costliest mistake, judged by what you could know then." + (Object.keys(said).length ? " The line across a bar is the share before your answers." : "");
+  const entries = F.decisions.map((d, i) => [cap(when(d.time)) + ": " + cap(d.options.find(o => o.taken).text), i, d.options.filter(o => V.routes.some(r => r[i] === o.id)).length > 1]).filter(e => e[2]);
+  entries.push(["No real mistake: it was luck, or could not be avoided", F.decisions.length]);
+  entries.forEach(([text, i]) => { const v = mean(W, k => V.blame[k][i]), was = mean(base, k => V.blame[k][i]), b = el("div", undefined, {class: "bar"}), t = el("div", undefined, {class: "track"}), f = el("div", undefined, {class: "fill"});
+    f.style.width = few ? 0 : 100 * v + "%"; t.append(f); if (Object.keys(said).length) { const m = el("div", undefined, {class: "was"}); m.style.left = 100 * was + "%"; t.append(m); }
+    b.append(el("span", text), t, el("b", few ? "?" : pct(v))); bars.append(b); });
+  const table = $("table"); table.replaceChildren(); const head = el("tr"); head.append(el("th", F.unit)); const some = D.times.map((_, t) => t).filter(t => t % Math.ceil(T / 9) === 0); some.forEach(t => head.append(el("th", when(D.times[t])))); table.append(head);
+  for (let y = Math.floor(high), gap = Math.max(1, Math.round((high - low) / 8)); y >= low; y -= gap) { const row = el("tr"); row.append(el("td", nice(value(y)))); some.forEach(t => row.append(el("td", pct(field[t * Y + y])))); table.append(row); }
+  $("sky").setAttribute("aria-label", `Map of ${F.state} from ${when(D.times[0])} to ${when(D.times.at(-1))}. ${$("title").textContent} ${$("big").textContent} ${$("bigtext").textContent}`);
+  key(); if (scene === "lives") fly(); else rest();
+}
+const level = v => Math.max(0, Math.min(1, (v - V.low) / (V.high - V.low))) * (V.levels - 1);
+// The last step before or at the failure
+const over = () => { const k = D.times.findIndex(t => t > F.time + 1e-6); return k < 0 ? D.times.length - 1 : Math.max(1, k - 1); };
+const step = time => D.times.reduce((best, t, k) => Math.abs(t - time) < Math.abs(D.times[best] - time) ? k : best, 0);
+
+// The answer, by the rules of the report (`headline` and `passed`), but for the versions that are left
+function judge() {
+  const cost = F.decisions.map((_, i) => mean(W, k => V.cost[k][i])), risk = D.times.map((_, t) => mean(W, k => V.along[k][t])), none = mean(W, k => V.blame[k][F.decisions.length]);
+  const blame = F.decisions.map((_, i) => mean(W, k => V.blame[k][i])), top = blame.indexOf(Math.max(...blame));
+  mistake = null; better = null;
+  if (F.decisions.length && none < Math.max(D.clear, blame[top])) {
+    const d = F.decisions[top], k = step(d.time), left = V.chance[0][top].map((_, j) => mean(W, i => V.chance[i][top][j]));
+    mistake = {i: top, k, d, before: risk[k], after: risk[k] + cost[top], blame: blame[top], did: d.options.find(o => o.taken).text};
+    better = d.options.find(o => o.id === V.order[top][left.indexOf(Math.min(...left))]);
+  }
+  const moments = []; D.times.forEach((t, k) => { moments.push([k, risk[k], -1]); F.decisions.forEach((d, i) => { if (step(d.time) === k) moments.push([k, risk[k] + cost[i], i]); }); });
+  let m = moments.length; while (m && moments[m - 1][1] >= D.turning) m--;
+  const found = moments[m];
+  entry = !found || (m && found[2] < 0 && D.times[found[0]] > F.time - D.window - 1e-6) ? null : {k: found[0], after: found[1], before: m ? moments[m - 1][1] : null, by: found[2]};
+  $("asked").textContent = cap(F.what).replace(/\.$/, "") + (F.what.includes(Math.floor(F.time)) ? "" : ", " + when(F.time)) + ". Where did it start?";
+  const p = [], extra = [], a = $("answer"), others = blame.map((b, i) => [b, i]).filter(([b, i]) => b >= D.also && !(mistake && i === top)).sort((x, y) => y[0] - x[0]);
+  if (few) { $("title").textContent = "Too little is left to say where it started."; p.push("Take back one of your answers below."); }
+  else if (!mistake) {
+    $("title").textContent = "Most likely you made no real mistake.";
+    p.push(`In ${of100(none)} of 100 versions of your life that fit your story, no choice raised the risk by ${Math.round(100 * D.mistake)} points or more. It was luck, or it could not be avoided.`);
+    if (others.length) extra.push(others.map(([b, i]) => `In ${of100(b)} of 100 there was a costliest mistake in ${when(F.decisions[i].time)}: ${quote(F.decisions[i].options.find(o => o.taken).text)}.`).join(" "));
+  } else {
+    $("title").textContent = (mistake.blame >= D.clear ? "Your costliest mistake: " : "No choice stands out. The likeliest: ") + `${when(mistake.d.time)}, ${quote(mistake.did)}.`;
+    p.push(`Until then the best choices still left ${of100(mistake.before)} of 100 lives like yours in the failure. After it, ${of100(mistake.after)}. The better choice was ${quote(better.text)}.` + (better.suggested ? " Your story does not mention it, so check that it was really open to you." : ""));
+    const [x, y] = V.spans[top].map(v => Math.round(100 * v));
+    p.push(`This holds in ${of100(mistake.blame)} of 100 versions of your life that fit your story.` + (none < .005 ? "" : ` In ${of100(none)} no choice was a real mistake.`));
+    if (!Object.keys(said).length && x !== y) extra.push(`How much it cost is uncertain: in 9 of 10 versions it was between ${x} and ${y} more lives in 100.`);
+    if (others.length) extra.push(others.map(([b, i]) => `In ${of100(b)} it was another choice, in ${when(F.decisions[i].time)}: ${quote(F.decisions[i].options.find(o => o.taken).text)}.`).join(" "));
+  }
+  if (!few) p.push(crossed());
+  $("unsure").textContent = few ? "" : extra.join(" ");
+  a.replaceChildren(...p.map(t => el("p", t)), el("p", "This looks only at the risk of this one failure. It says nothing about the good things your choices gave you.", {class: "muted"}));
+  $("play").textContent = mistake ? "◀ Play it back to the mistake" : "◀ Play it back"; $("play").disabled = few;
+}
+function crossed() {
+  const zone = "the danger zone (failure more likely than not, whatever you choose next)";
+  if (!entry) return `You never crossed for good into ${zone} before the failure itself.`;
+  if (entry.before === null) return `You were in ${zone} from the start.`;
+  const jump = `${of100(entry.before)} → ${of100(entry.after)} of 100`;
+  if (entry.by >= 0) return mistake && entry.by === mistake.i ? `The same choice took you into ${zone}.` : `Another choice took you into ${zone}: ${when(F.decisions[entry.by].time)}, ${quote(F.decisions[entry.by].options.find(o => o.taken).text)}, ${jump}.`;
+  const t = D.times[entry.k], from = Math.max(-1e9, ...F.decisions.map(d => d.time).filter(x => x < t)), met = D.met.filter(([x]) => x > from && x <= t + 1e-6).map(([, text]) => cap(text).replace(/\.$/, ""));
+  return `What took you into ${zone} was not a choice, but what happened by ${when(t)}: ${jump}.` + (met.length ? ` Around then, in your story: ${met.join("; ")}.` : "");
+}
+function side() {
+  $("big").textContent = few ? "?" : mistake ? `${Math.round(100 * mistake.before)} → ${Math.round(100 * mistake.after)}` : pct(mean(W, k => V.start[k])).replace("%", "");
+  $("bigtext").textContent = few ? "Too few versions of your life are left." : mistake ? "of 100 lives end in the failure even with the best choices afterwards: before and after your costliest mistake." : "of 100 lives end in the failure even with the best choices from the very start.";
+  $("same").textContent = "";
+}
+function key() {
+  const item = (style, text) => { const s = el("span"), i = el("i", undefined, {class: "ln", style}); s.append(i, text); return s; }, zone = el("span");
+  zone.append("Danger zone. Risk of the failure even with the best choices from there on: 0%", el("i", undefined, {class: "ramp", style: "background:linear-gradient(90deg,transparent,rgb(var(--danger)) 58%,rgb(var(--deep)))"}), "100%");
+  $("key").replaceChildren(zone, item("border-top-width:3px", "its border: one in two"), item("border-top:3px solid var(--you)", "your life; the band shows what your story leaves open"),
+    ...(scene === "lives" ? [item("border-top-width:1px", "one possible life; a ring is where it fails")] : []), ...(scene === "branch" ? [item("border-top:2px solid var(--free)", "lives with the better choice")] : []));
+}
+const value = y => V.low + y / (V.levels - 1) * (V.high - V.low);
+const M = {l: 58, r: 14, t: 74, b: 28}; let size = [0, 0], started;
+const X = t => M.l + (D.times[t] - D.times[0]) / (D.times.at(-1) - D.times[0]) * (size[0] - M.l - M.r), Yp = y => M.t + (1 - (y - low) / (high - low)) * (size[1] - M.t - M.b);
+const at = year => { const k = D.times.findIndex(t => t >= year - 1e-6); return X(k < 0 ? D.times.length - 1 : k); };
+function run(ms, draw, then) {
+  cancelAnimationFrame(now); if (still) { draw(1); then?.(); return; }
+  const begun = performance.now(), go = t => { const p = Math.max(0, Math.min(1, (t - begun) / ms)); draw(p); if (p < 1) now = requestAnimationFrame(go); else then?.(); }; now = requestAnimationFrame(go);
+}
+function rest() { cancelAnimationFrame(now); $("say").textContent = "Your life on the map. Play it back from the failure, or choose differently below."; paint({}); }
+function fly() { $("say").textContent = r ? "60 possible lives that make the choices picked below." : "60 possible lives that make your real choices, each with its own luck."; run(2200, p => paint({lives: p})); }
+// From the failure back over the mistake and the entry, whichever comes later first, and then forward with the better choice
+function back() {
+  scene = "real"; route = V.routes[0]; r = 0; build(); survey(); side(); key();
+  const stops = [];
+  if (mistake) stops.push({k: mistake.k, text: `${cap(when(mistake.d.time))}: ${quote(mistake.did)}. This is the costliest mistake: ${of100(mistake.before)} → ${of100(mistake.after)} of 100.`, mark: "mistake"});
+  if (entry && !(mistake && entry.by === mistake.i)) stops.push({k: entry.k, text: `${cap(when(D.times[entry.k]))}: into the danger zone${entry.by < 0 ? ", and not by a choice" : ""}.`, mark: "entry"});
+  stops.sort((a, b) => b.k - a.k); if (!stops.length) stops.push({k: 0, text: "Back at the start. No choice stands out that you could take back."});
+  const seen = {}, leg = (n, from) => {
+    if (n === stops.length) return mistake ? branch() : ($("say").textContent = stops.at(-1).text + (entry ? " No choice stands out that you could take back." : ""), paint({}));
+    const s = stops[n]; run(Math.max(500, 3200 * (from - s.k) / over()), p => paint({from: from - p * (from - s.k), seen}), () => {
+      if (s.mark) seen[s.mark] = true; $("say").textContent = s.text; run(still ? 0 : 2200, () => paint({from: s.k, seen}), () => leg(n + 1, s.k)); });
+  };
+  $("say").textContent = `${cap(when(F.time))}: the failure. Now backwards.`; leg(0, over());
+}
+function branch() {
+  scene = "branch"; survey(); key(); const lines = V.lines[mistake.i][better.id] || [], j = V.order[mistake.i].indexOf(better.id), then = mean(W, i => V.chance[i][mistake.i][j]);
+  $("say").textContent = `Back in ${when(mistake.d.time)}, now ${quote(better.text)}, and the best choices after that: ${of100(then)} of 100 lives end in the failure instead of ${of100(mistake.after)}.` + (Object.keys(said).length ? " The green lives and the zone around them leave out your answers; the numbers count them." : "");
+  run(2600, p => paint({branch: lines, upto: p}));
+}
+let sheet = document.createElement("canvas");
+let last = {};
+function paint(show) {
+  last = show; const p = show.lives ?? 1;
+  const c = $("sky"), q = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (c.width !== w * q || c.height !== h * q) { c.width = w * q; c.height = h * q; } size = [w, h];
+  const g = c.getContext("2d"), T = D.times.length, Y = V.levels, ink = css("--ink"), muted = css("--muted"); g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h);
+  const [a, b] = ["--danger", "--deep"].map(n => css(n).split(",").map(Number)); sheet.width = T; sheet.height = Y; const s = sheet.getContext("2d"), im = s.createImageData(T, Y);
+  for (let t = 0; t < T; t++) for (let y = 0; y < Y; y++) { const v = field[t * Y + y], k = 4 * ((Y - 1 - y) * T + t), m = Math.max(0, 2 * v - 1); for (let i = 0; i < 3; i++) im.data[k + i] = a[i] + m * (b[i] - a[i]); im.data[k + 3] = 255 * Math.min(1, v * 1.7) * .85; }
+  s.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.save(); g.beginPath(); g.rect(M.l, M.t, w - M.l - M.r, h - M.t - M.b); g.clip();
+  g.drawImage(sheet, .5, .5, T - 1, Y - 1, M.l, Yp(Y - 1), w - M.l - M.r, Yp(0) - Yp(Y - 1));
+  const end = p * (T - 1); g.strokeStyle = ink; g.lineWidth = 1; g.lineJoin = "round";
+  const rings = []; if ("lives" in show) flock.forEach(k => { const last = V.ends[k], stop = Math.min(end, last === 255 ? T - 1 : last); g.globalAlpha = .38; g.beginPath();
+    for (let t = 0; t <= Math.ceil(stop); t++) { const f = Math.min(t, stop), i = Math.floor(f), u = f - i, y0 = V.lives[k * T + i], y = y0 + u * ((V.lives[k * T + i + 1] ?? y0) - y0); g[t ? "lineTo" : "moveTo"](u ? X(i) + u * (X(i + 1) - X(i)) : X(i), Yp(y / 255 * (Y - 1))); } g.stroke();
+    if (last !== 255 && end >= last) rings.push([X(last), Yp(V.lives[k * T + last] / 255 * (Y - 1))]); });
+  // The real life: the middle 90% of the versions left, and their median
+  const to0 = over(), from0 = show.from ?? 0, blue = css("--you"), pairs = W.flatMap(w => [w, w]), shape = few ? [] : D.times.slice(0, to0 + 1).map((_, t) => { const x = V.path.flatMap(two => two.map(l => level(l[t]))); return [.05, .5, .95].map(q => quantile(x, pairs, q)); });
+  const upto = f => { const i = Math.min(to0, Math.floor(f)), j = Math.min(to0, i + 1), u = f - i; return [X(i) + u * (X(j) - X(i)), ...shape[i].map((y, n) => Yp(y + u * (shape[j][n] - y)))]; };
+  const lived = (a, b, faint) => {
+    const pts = [upto(a)]; for (let t = Math.floor(a) + 1; t <= b; t++) pts.push(upto(t));
+    g.fillStyle = g.strokeStyle = blue; g.globalAlpha = faint ? .1 : .24; g.beginPath(); pts.forEach((q, i) => g[i ? "lineTo" : "moveTo"](q[0], q[1])); [...pts].reverse().forEach(q => g.lineTo(q[0], q[3])); g.fill();
+    g.globalAlpha = 1; g.lineWidth = faint ? 2 : 3.5; if (faint) g.setLineDash([7, 5]); g.beginPath(); pts.forEach((q, i) => g[i ? "lineTo" : "moveTo"](q[0], q[2])); g.stroke(); g.setLineDash([]);
+  };
+  if (shape.length) { if (show.branch) { lived(0, mistake.k, false); lived(mistake.k, to0, true); } else lived(from0, to0, "lives" in show); }
+  if (show.branch) { const k = mistake.k, stop = k + show.upto * (T - 1 - k); g.strokeStyle = css("--free"); g.lineWidth = 1.2; g.globalAlpha = .6;
+    show.branch.forEach(l => { g.beginPath(); for (let t = k; t <= Math.ceil(stop); t++) { const f = Math.min(t, stop), i = Math.floor(f), u = f - i, y0 = level(l[i - k]), y = y0 + u * (level(l[i - k + 1] ?? l[i - k]) - y0); g[t > k ? "lineTo" : "moveTo"](u ? X(i) + u * (X(i + 1) - X(i)) : X(i), Yp(y)); } g.stroke(); }); }
+  g.globalAlpha = 1; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); let on = false; edge.forEach((y, t) => { if (y === null) { on = false; return; } g[on ? "lineTo" : "moveTo"](X(t), Yp(y)); on = true; }); g.stroke(); g.restore();
+  g.lineWidth = 1; g.strokeStyle = ink; g.fillStyle = css("--bg"); for (const [x, y] of rings) if (y > M.t - 4 && y < h - M.b + 4) { g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); g.stroke(); }
+  g.fillStyle = muted; g.font = "12px system-ui"; g.textAlign = "right"; g.textBaseline = "middle";
+  const from = value(low), to = value(high), raw = (to - from) / 6, unit = 10 ** Math.floor(Math.log10(raw)), gap = [1, 2, 5, 10].find(m => m * unit >= raw) * unit;
+  for (let k = Math.ceil(from / gap); k * gap <= to; k++) { const v = k * gap || 0; g.fillText(nice(v), M.l - 8, Yp((v - V.low) / (V.high - V.low) * (Y - 1))); }
+  g.textAlign = "center"; const first = Math.ceil(D.times[0]), years = Math.ceil((D.times.at(-1) - first) / Math.min(9, w / 65)); for (let y = first; y <= D.times.at(-1); y += years) g.fillText(y, at(y), h - 12);
+  g.textAlign = "left"; g.fillText(F.state + " (" + F.unit + ")", 4, 10);
+  const labels = [], line = (x, dash) => { g.lineWidth = 1; g.strokeStyle = ink; g.setLineDash(dash); g.beginPath(); g.moveTo(x, M.t); g.lineTo(x, h - M.b); g.stroke(); g.setLineDash([]); };
+  F.decisions.forEach((d, i) => { if (!V.routes.some(x => x[i] !== V.routes[0][i])) return; const x = at(d.time), here = mistake?.i === i && (!show.seen || show.seen.mistake) && !few; line(x, here ? [] : [4, 4]);
+    g.fillStyle = ink; g.beginPath(); g.arc(x, M.t + 12, 9, 0, 7); g.fill(); g.fillStyle = css("--bg"); g.textAlign = "center"; g.fillText(i + 1, x, M.t + 12.5); if (here) labels.push(["costliest mistake", x, true]); });
+  line(at(F.time), [4, 4]); labels.push(["the failure", at(F.time), false]);
+  if (!few && entry && !("lives" in show) && !show.branch && !(mistake && entry.by === mistake.i) && (!show.seen || show.seen.entry)) labels.push(["into the danger zone", X(entry.k), false]);
+  const mark = (k, solid) => { if (!shape[k]) return; const y = Yp(shape[k][1]); g.lineWidth = 3; g.strokeStyle = solid ? css("--bg") : blue; g.fillStyle = solid ? blue : css("--bg"); g.beginPath(); g.arc(X(k), y, solid ? 9 : 7, 0, 7); g.fill(); g.stroke(); };
+  if (entry && labels.some(l => l[0] === "into the danger zone")) mark(entry.k, false);
+  if (mistake && labels.some(l => l[2])) mark(mistake.k, true);
+  // Each label on the first row where it does not touch another
+  const rows = [[], [], []]; g.fillStyle = ink; g.textAlign = "left";
+  labels.forEach(([text, x, bold]) => { g.font = (bold ? "700 13px" : "12px") + " system-ui"; const wide = g.measureText(text).width, a = Math.max(2, Math.min(w - wide - 2, x - wide / 2)), n = Math.max(0, rows.findIndex(row => row.every(([l, m]) => a > m + 10 || a + wide < l - 10))), y = M.t - 10 - 16 * n;
+    rows[n].push([a, a + wide]); g.fillText(text, a, y); if (n) { g.lineWidth = 1; g.strokeStyle = muted; g.beginPath(); g.moveTo(x, y + 7); g.lineTo(x, M.t); g.stroke(); } });
+}
+function tip(e) {
+  const b = $("sky").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, T = D.times.length, t = Math.round((x - M.l) / (size[0] - M.l - M.r) * (T - 1)), v = Math.round(low + (1 - (y - M.t) / (size[1] - M.t - M.b)) * (high - low)), box = $("tip");
+  if (t < 0 || t >= T || v < 0 || v >= V.levels) { box.hidden = true; return; }
+  box.hidden = false; box.replaceChildren(el("b", pct(field[t * V.levels + v]) + " risk"), el("div", `at ${nice(value(v))} ${F.unit} in ${when(D.times[t])}, with the best choices after that`));
+  box.style.left = Math.min(x + 14, size[0] - box.offsetWidth - 4) + "px"; box.style.top = Math.max(0, y - box.offsetHeight - 10) + "px";
+}
+$("sky").onpointermove = tip; $("sky").onpointerleave = () => $("tip").hidden = true; $("play").onclick = back;
+$("fly").onclick = () => { scene = "lives"; update(); }; $("yours").onclick = () => { scene = "real"; route = V.routes[0]; build(); update(); };
+if (D.warn) { const box = $("warn"); box.className = "warn"; box.append(el("b", D.warn.text)); if (D.warn.why.length) { const more = el("details", undefined, {style: "margin:6px 0 0"}), list = el("ul"); D.warn.why.forEach(t => list.append(el("li", t))); more.append(el("summary", "Why"), list); box.append(more); } }
+addEventListener("resize", () => paint(last)); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => paint(last));
+pick(D.failures[0]);
+</script>
+</body>
+</html>

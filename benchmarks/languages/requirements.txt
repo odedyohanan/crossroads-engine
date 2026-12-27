@@ -1,0 +1,8 @@
+# Only for this comparison; the engine itself needs none of these. jax-mps is a community plugin: there is no official JAX for Apple GPUs.
+numpy
+scipy
+jax==0.11.*
+jax-mps==0.11.1
+mlx==0.33.0
+numba==0.68.1
+wgpu==0.33.0  # wgpu-py

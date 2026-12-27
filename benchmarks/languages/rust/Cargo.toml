@@ -1,0 +1,24 @@
+[package]
+name = "crossroads-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "crossroads_bench"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "crossroads-bench"
+path = "src/main.rs"
+
+[dependencies]
+bytemuck = "1"
+pollster = "1"
+rayon = "1"
+wgpu = "31"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
