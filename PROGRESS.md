@@ -6,7 +6,7 @@ Last updated: 2026-12-27
 
 ## State at a glance (night of 2026-12-25)
 
-Merged into `main` on 2026-12-26 at the user's request, including the changes from the check that `lookback` is generic. The evaluations and the turning point were committed to `main` the same day; the solver speed and the records on 2026-12-27, as two commits. Not pushed; there is no remote. Commit or push only when asked.
+Merged into `main` on 2026-12-26 at the user's request, including the changes from the check that `lookback` is generic. The evaluations and the turning point were committed to `main` the same day; the solver speed and the records on 2026-12-27, as two commits. Published on 2026-12-27 (see "Publishing"). Commit or push only when asked.
 
 - `crossroads story` and `crossroads lookback` work from free text to an answer: how often no choice was a real mistake,
   which one was the costliest, luck against decisions, point of no return. The first answer counts only options the person named.
@@ -63,7 +63,7 @@ Step 2, the costliest mistake: the calculation is built (`choice_costs` in `runn
 with exact answers on small models. There is no command or page for it, and no model with dated choices to use it on.
 
 This project was copied on 2026-12-25 from another one, Regret Engine, at its commit `2076f6c`, and renamed. It does not
-depend on it. The repository has no remote yet.
+depend on it.
 
 The plain 90% range now uses 2,000 people instead of 200 and is steady to about 1 point (2 for `japanese-n2-agent-sdk`).
 Measured that way, `moscow-mortgage` and `japanese-n2-agent-sdk` sit right at the 60-point limit; see "How steady the
@@ -169,7 +169,9 @@ answers about their own life. It would also test the parts under "Not verified".
 uv run crossroads run "What if ..." --provider claude-cli
 ```
 
-## Before publishing
+## Publishing
+
+- `main` is public at https://github.com/odedyohanan/crossroads-engine (remote `origin`, first pushed 2026-12-27).
 
 - `experiments/` and `benchmarks/languages/results.json` are no longer tracked (2026-12-27); the files stay on this computer. The
   runs named in this file exist only there.
@@ -254,5 +256,6 @@ uv run crossroads run "What if ..." --provider claude-cli
 - 2026-12-27: Removed `lives.html`, the page of `run` from Regret Engine; the life map is now the only page. Shared drawing code is in `drawing.py`, and `report.py` is now `run_report.py`.
 - 2026-12-27: Removed six old Regret Engine runs from `experiments/`. The original project keeps them.
 - 2026-12-27: Added `demo/`, the result pages of the invented loan story, solved again for the current life map.
+- 2026-12-27: Pushed `main` to the public repository.
 - 2026-12-27: Prepared for pushing: untracked the saved runs, rewrote the README for someone who clones. Models unchanged.
 - 2026-12-27: Usability review as a reader without statistics, then rebuilt the life map around the costliest mistake: answer first, real life, entry marked apart, played backwards.

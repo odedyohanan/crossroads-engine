@@ -31,7 +31,7 @@ When the user asks to run Crossroads on their story, follow "Run it from the com
 
 - It is a personal project. Commit with the hidden GitHub address already set in this repository's git config, and publish
   only under the owner's personal account. Check both first: the global git settings and `gh` may point to a work account.
-- Commit or push only when asked. Before the first push, settle "Before publishing" in PROGRESS.md.
+- Commit or push only when asked. The repository is public: push only `main`, and read "Publishing" in PROGRESS.md first.
 - It stands alone. Do not depend on, or change, the similar projects in neighbouring folders.
 - Long calculations run gently (efficiency cores) so the fans stay quiet; keep that the default. Agree new milestones with the user.
 
